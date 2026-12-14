@@ -7,8 +7,6 @@ import json
 import logging
 import os
 import sys
-import yt_dlp
-import yt_dlp.options
 import yt_dvr.channel as channels
 import yt_dvr.config as config
 
@@ -21,35 +19,6 @@ app.config['TEMPLATES_AUTO_RELOAD'] = True
 
 def formattime(timestamp) -> str: return datetime.datetime.fromtimestamp(timestamp).strftime("%c")
 def formatdate(timestamp) -> str: return datetime.date.fromtimestamp(timestamp).strftime("%x")
-
-create_parser = yt_dlp.options.create_parser
-
-def parse_patched_options(opts):
-    patched_parser = create_parser()
-    patched_parser.defaults.update({
-        'ignoreerrors': False,
-        'retries': 0,
-        'fragment_retries': 0,
-        'extract_flat': False,
-        'concat_playlist': 'never',
-        'update_self': False,
-    })
-    yt_dlp.options.create_parser = lambda: patched_parser
-    try:
-        return yt_dlp.parse_options(opts)
-    finally:
-        yt_dlp.options.create_parser = create_parser
-
-default_opts = parse_patched_options([]).ydl_opts
-
-def cli_to_api(opts, cli_defaults=False):
-    opts = (yt_dlp.parse_options if cli_defaults else parse_patched_options)(opts).ydl_opts
-
-    diff = {k: v for k, v in opts.items() if default_opts[k] != v}
-    if 'postprocessors' in diff:
-        diff['postprocessors'] = [pp for pp in diff['postprocessors'] # type: ignore
-                                  if pp not in default_opts['postprocessors']] # type: ignore
-    return diff
 
 @app.route("/")
 async def home():
@@ -257,9 +226,8 @@ async def api_channel(channel):
             elif data["retention"] is not None: return ({"error": "'retention' not an object"}, 400)
             c.retention = config.Retention(data["retention"]) if data["retention"] is not None else None
         if "ytdlParams" in data:
-            if type(data["ytdlParams"]) == dict: c.ytdlParams = data["ytdlParams"]
-            elif type(data["ytdlParams"]) == str: c.ytdlParams = cli_to_api(data["ytdlParams"], False)
-            elif data["ytdlParams"] is not None: return ({"error": "'ytdlParams' not an object or string"}, 400)
+            if type(data["ytdlParams"]) == str: c.ytdlParams = data["ytdlParams"]
+            elif data["ytdlParams"] is not None: return ({"error": "'ytdlParams' not a string"}, 400)
         config.config.save(os.getenv("YTDVR_CONFIG") or "ytdvr_config.json")
         return (c._dump(), 200)
     elif request.method == "DELETE":
