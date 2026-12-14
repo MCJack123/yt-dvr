@@ -498,7 +498,7 @@ class Channel:
         elif config.ffmpegPath is not None: dl.params["ffmpeg_location"] = config.ffmpegPath
         try:
             info = dl.extract_info(self.url, False)
-        except utils.DownloadError:
+        except utils.DownloadError, utils.UserNotLive:
             dl.close()
             loop.call_soon_threadsafe(future.set_result, (False, None))
             return

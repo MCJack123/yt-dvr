@@ -85,7 +85,7 @@ async def channel_(channel):
         c = config.config.channels[channel]
         videos = [info._dump() for info in channels.recordings if info.channel == channel]
         videos.sort(key=lambda info: info["timestamp"], reverse=True)
-        return await render_template("channel.html", channel=channel, contents=c._dump(), ytdlParams=json.dumps(c.ytdlParams) if c.ytdlParams is not None else "", videos=videos, formatdate=formatdate, basePath=config.config.serverSubpath)
+        return await render_template("channel.html", channel=channel, contents=c._dump(), ytdlParams=json.dumps(c.ytdlParams) if type(c.ytdlParams) is dict else (c.ytdlParams if c.ytdlParams is not None else ""), videos=videos, formatdate=formatdate, basePath=config.config.serverSubpath)
     except KeyError:
         return (await render_template("404.html", message="The channel requested was not found.", basePath=config.config.serverSubpath), 404)
 
@@ -183,7 +183,7 @@ async def api_channels():
             if "count" in data["retention"] and data["retention"]["count"] is not None and type(data["retention"]["count"]) != int: return ({"error": "'retention.count' not an integer"}, 400)
             if "time" in data["retention"] and data["retention"]["time"] is not None and type(data["retention"]["time"]) != int: return ({"error": "'retention.time' not an integer"}, 400)
             if "size" in data["retention"] and data["retention"]["size"] is not None and type(data["retention"]["size"]) != int: return ({"error": "'retention.size' not an integer"}, 400)
-        if "ytdlParams" in data and data["ytdlParams"] is not None and type(data["ytdlParams"]) != dict: return ({"error": "'ytdlParams' not an object"}, 400)
+        if "ytdlParams" in data and data["ytdlParams"] is not None and type(data["ytdlParams"]) != str: return ({"error": "'ytdlParams' not a string"}, 400)
         if data["name"] in config.config.channels: return ({"error": "Channel already exists"}, 400)
         config.config.channels[data["name"]] = channels.createChannel(obj=data)
         config.config.save(os.getenv("YTDVR_CONFIG") or "ytdvr_config.json")
