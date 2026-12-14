@@ -36,6 +36,7 @@ yt-dvr is configured with a JSON file at `$YTDVR_CONFIG` (default `ytdvr_config.
   - `size`: The maximum cumulative file size, in megabytes.
 - `globalRetention`: Similar to `defaultRetention`, but applies to all videos altogether.
 - `pollInterval`: The number of seconds to wait between live checks.
+  - There is an additional poll 10 seconds after any channel goes offline to catch brief internet connection interruptions. This interval is not configurable (yet).
 - `remuxRecordings`: Whether to remux recordings after finishing. (Recordings are saved as MPEG-TS for streaming.)
 - `remuxFormat`: If remuxing is enabled, the (FFmpeg) format to remux to.
 - `logLevel`: The logging level as defined by [Python `logging`](https://docs.python.org/3/library/logging.html#logging-levels) (string)

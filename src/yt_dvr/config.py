@@ -1,4 +1,5 @@
 from typing import Optional, Any, cast, TYPE_CHECKING
+import asyncio
 import datetime
 import importlib
 import json
@@ -98,6 +99,7 @@ class Config:
 
     db: sqlite3.Connection
     lastScanTime: datetime.datetime
+    offline_recheck_event: asyncio.Event
 
     def __init__(self):
         self.saveDir = "files"
@@ -114,6 +116,7 @@ class Config:
         self.webhook = None
         self.remuxOptions = {"movflags": "+faststart", "y": True, "loglevel": config.logLevel.lower(), "hide_banner": True}
         self.remuxCodecs = None
+        self.offline_recheck_event = asyncio.Event()
 
     def load(self, path: str):
         try:

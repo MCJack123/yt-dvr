@@ -135,8 +135,14 @@ async def main():
                     asyncio.create_task(check_channel(channel, name)) # run in separate task to avoid lockups (will leak if locked up, this is just for safety)
             LOG.debug("Done checking")
             config.lastScanTime = datetime.datetime.now()
-            try: await asyncio.wait_for(shutdown_event.wait(), timeout=config.pollInterval)
+            pending = [
+                asyncio.create_task(shutdown_event.wait()),
+                asyncio.create_task(config.offline_recheck_event.wait())
+            ]
+            try: await asyncio.wait(pending, timeout=config.pollInterval, return_when=asyncio.FIRST_COMPLETED)
             except: pass
+            for task in pending: task.cancel()
+            config.offline_recheck_event.clear()
     except KeyboardInterrupt:
         LOG.warning("Caught interrupt, exiting")
         for r in channels.recordings: r.stop()

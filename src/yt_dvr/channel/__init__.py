@@ -27,6 +27,19 @@ else:
     FFMPEG_PATH = "ffmpeg"
     FFPROBE_PATH = "ffprobe"
 
+pendingRecheck: Optional[asyncio.Task] = None
+
+async def recheckTask():
+    global pendingRecheck
+    await asyncio.sleep(10) # TODO: configurable?
+    config.offline_recheck_event.set()
+    pendingRecheck = None
+
+def queueRecheck():
+    global pendingRecheck
+    if pendingRecheck is not None: return
+    pendingRecheck = asyncio.create_task(recheckTask())
+
 def ctype_async_raise(target_tid, exception):
     ret = ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_long(target_tid), ctypes.py_object(exception))
     # ref: http://docs.python.org/c-api/init.html#PyThreadState_SetAsyncExc
@@ -422,6 +435,7 @@ class RecordingInfo:
                 if not self.in_progress and self.filename.endswith(".ts") and config.remuxRecordings:
                     self.remux()
                 loop.call_soon_threadsafe(self.update)
+            loop.call_soon_threadsafe(queueRecheck)
             self._ytdlProcess = None
 
     async def _initTSState(self):
