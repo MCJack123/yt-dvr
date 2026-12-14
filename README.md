@@ -58,8 +58,8 @@ yt-dvr is configured with a JSON file at `$YTDVR_CONFIG` (default `ytdvr_config.
   - `platform`: An override for platform support (TODO: is this necessary?)
   - `quality`: The yt-dlp quality format to record at (default `bestaudio+bestvideo`)
   - `retention`: An alternate retention configuration for this channel only - if set it overrides the defaults completely
-  - `ytdlParams`: An object containing parameters to pass to yt-dlp, in API format (see https://github.com/yt-dlp/yt-dlp/blob/master/devscripts/cli_to_api.py)
-    - In the web interface, this may also be regular flags which will be converted to API format on submit
+  - `ytdlParams`: An string containing parameters to pass to yt-dlp, in CLI flag format (quotes can be used for parameters with spaces)
+    - Previous versions used a JSON object instead - this is deprecated and the web interface will no longer accept this format
 
 Webhook format strings use the [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) templating engine. In short, it will replace any field below wrapped in `{{ }}` with the described value:
 - `{{ platform }}`: The platform of the channel

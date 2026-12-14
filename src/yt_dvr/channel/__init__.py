@@ -4,7 +4,7 @@ from typing import Optional, cast, Callable, Any
 from urllib import request
 from urllib.error import URLError
 from urllib.parse import quote
-from yt_dlp import YoutubeDL, utils
+from yt_dlp import YoutubeDL, utils, parse_options
 from yt_dvr.config import config, LOG, Retention
 import asyncio
 import ctypes
@@ -14,6 +14,7 @@ import importlib
 import logging
 import os
 import pathvalidate
+import shlex
 import sys
 import threading
 
@@ -449,7 +450,7 @@ class Channel:
     url: str
     getChat: bool
     platform: Optional[str]
-    ytdlParams: Optional[dict]
+    ytdlParams: Optional[dict|str]
     retention: Optional[Retention]
     quality: Optional[str]
 
@@ -466,7 +467,15 @@ class Channel:
         else: self.quality = None
 
     def _check_live(self, loop: asyncio.EventLoop, future: asyncio.Future):
-        dl = YoutubeDL(copy(self.ytdlParams)) # type: ignore
+        dl = None
+        try:
+            if type(self.ytdlParams) is str:
+                parser, opts, all_urls, ydl_opts = parse_options(shlex.split(self.ytdlParams))
+                dl = YoutubeDL(ydl_opts)
+            else: dl = YoutubeDL(copy(self.ytdlParams)) # type: ignore
+        except:
+            loop.call_soon_threadsafe(future.set_result, (False, None))
+            return
         if not ("noprogress" in dl.params) and LOG.level > logging.DEBUG: dl.params["noprogress"] = True
         if not ("quiet" in dl.params) and LOG.level > logging.DEBUG: dl.params["quiet"] = True
         if hasattr(sys, "_MEIPASS"):

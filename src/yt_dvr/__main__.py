@@ -4,13 +4,11 @@ from urllib.error import URLError
 from yt_dvr.config import LOG, config
 import asyncio
 import datetime
-import http.client
 import logging
 import multiprocessing
 import os
 import signal
 import sqlite3
-import sys
 import yt_dvr.app as app
 import yt_dvr.channel as channels
 
@@ -87,6 +85,24 @@ async def retention_watcher():
                     videos.pop(0)
         await asyncio.sleep(config.pollInterval)
 
+async def check_channel(channel: channels.Channel, name: str):
+    try:
+        ok, arg = await channel.check_live()
+        if ok:
+            LOG.info(f"Starting recording for channel {name}")
+            rec = await channel.download(name, arg)
+            if config.webhook is not None:
+                try:
+                    with request.urlopen(request.Request(config.webhook.url, bytes(rec.formatWebhook(config.webhook.startedFormat), "utf-8"), {"Content-Type": config.webhook.contentType if config.webhook.contentType is not None else "application/json", "User-Agent": "yt-dvr/1.0"}, method="POST")) as conn: pass
+                except URLError as e:
+                    LOG.error("Exception raised while sending webhook: %s", str(e))
+                    LOG.error("Formatted string: " + rec.formatWebhook(config.webhook.startedFormat))
+            channels.recordings.append(rec)
+        else:
+            LOG.debug(f"Stream {name} is not live")
+    except BaseException as e:
+        LOG.error("Exception raised while checking: %s", str(e))
+
 async def main():
     LOG.info("Starting yt-dvr")
     config.lastScanTime = datetime.datetime.now()
@@ -116,22 +132,7 @@ async def main():
                 try:
                     next(r for r in channels.recordings if r.channel == name and r.in_progress)
                 except StopIteration:
-                    try:
-                        ok, arg = await channel.check_live()
-                        if ok:
-                            LOG.info(f"Starting recording for channel {name}")
-                            rec = await channel.download(name, arg)
-                            if config.webhook is not None:
-                                try:
-                                    with request.urlopen(request.Request(config.webhook.url, bytes(rec.formatWebhook(config.webhook.startedFormat), "utf-8"), {"Content-Type": config.webhook.contentType if config.webhook.contentType is not None else "application/json", "User-Agent": "yt-dvr/1.0"}, method="POST")) as conn: pass
-                                except URLError as e:
-                                    LOG.error("Exception raised while sending webhook: %s", str(e))
-                                    LOG.error("Formatted string: " + rec.formatWebhook(config.webhook.startedFormat))
-                            channels.recordings.append(rec)
-                        else:
-                            LOG.debug(f"Stream {name} is not live")
-                    except BaseException as e:
-                        LOG.error("Exception raised while checking: %s", str(e))
+                    asyncio.create_task(check_channel(channel, name)) # run in separate task to avoid lockups (will leak if locked up, this is just for safety)
             LOG.debug("Done checking")
             config.lastScanTime = datetime.datetime.now()
             try: await asyncio.wait_for(shutdown_event.wait(), timeout=config.pollInterval)
