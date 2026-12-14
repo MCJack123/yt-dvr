@@ -9,6 +9,7 @@ import multiprocessing
 import os
 import signal
 import sqlite3
+import sys
 import yt_dvr.app as app
 import yt_dvr.channel as channels
 
@@ -143,6 +144,9 @@ async def main():
             except: pass
             for task in pending: task.cancel()
             config.offline_recheck_event.clear()
+            if channels.pendingRecheck is not None:
+                channels.pendingRecheck.cancel()
+                channels.pendingRecheck = None
     except KeyboardInterrupt:
         LOG.warning("Caught interrupt, exiting")
         for r in channels.recordings: r.stop()
@@ -163,7 +167,7 @@ def main_cli():
 
 if __name__ == "__main__":
     LOG.setLevel(logging.DEBUG)
-    #LOG.addHandler(logging.StreamHandler(sys.stdout))
+    LOG.addHandler(logging.StreamHandler(sys.stdout))
     asyncio.run(main())
     config.save(os.getenv("YTDVR_CONFIG") or "ytdvr_config.json")
     config.db.close()

@@ -114,7 +114,7 @@ class Config:
         self.ffmpegPath = None
         self.serverSubpath = ""
         self.webhook = None
-        self.remuxOptions = {"movflags": "+faststart", "y": True, "loglevel": config.logLevel.lower(), "hide_banner": True}
+        self.remuxOptions = {"movflags": "+faststart", "y": True, "loglevel": "info", "hide_banner": True}
         self.remuxCodecs = None
         self.offline_recheck_event = asyncio.Event()
 
